@@ -23,3 +23,11 @@ gtkwave fifo.vcd
 ```
 
 The bench drives on falling edges and checks registered results 1 ns after rising edges. A shift-register reference queue checks order, flags and output retention every cycle. Directed cases cover both boundaries, wraparound, simultaneous traffic and reset with queued data. Each depth then sees 2,000 randomized cycles and a final drain. Any mismatch terminates the simulation with a nonzero status.
+
+## RTL to GDSII
+
+Run `bash physical/run.sh` with Docker on Linux or open the [GitHub Actions runs](../../actions/workflows/physical.yml). The workflow runs the testbench first. OpenROAD Flow Scripts then synthesizes the default FIFO, creates the floorplan and power grid, places cells, builds the clock tree, routes and exports the layout.
+
+The [constraints](physical/constraint.sdc) target a 5 ns clock with 0.1 ns uncertainty and 0.5 ns input and output delays. The [floorplan](physical/config.mk) targets 30% core utilization using the Nangate45 educational library and the small-block power grid. These are design inputs. Check the final timing report and routing violations before drawing conclusions.
+
+Download **fifo-nangate45** from a successful run. Open `results/nangate45/sync_fifo/base/6_final.gds` in KLayout. The archive also includes DEF, netlist, constraints, logs and reports. Local outputs are under build/. For reproducibility, set ORFS_IMAGE to the exact digest recorded in image.txt and use a fresh build directory. This educational flow does not establish foundry signoff.
