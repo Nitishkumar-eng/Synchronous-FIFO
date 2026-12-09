@@ -1,216 +1,58 @@
 `timescale 1ns/1ps
-
-module tb_sync_fifo;
-
-    parameter DATA_WIDTH = 8;
-    parameter DEPTH      = 8;
-
-    // Testbench signals
-    reg                   clk;
-    reg                   rst;
-    reg                   wr_en;
-    reg                   rd_en;
-    reg  [DATA_WIDTH-1:0] data_in;
-
+module tb_sync_fifo #(parameter DATA_WIDTH=8, DEPTH=8);
+    reg clk=0, rst=1, wr_en=0, rd_en=0;
+    reg [DATA_WIDTH-1:0] data_in=0, expected=0;
     wire [DATA_WIDTH-1:0] data_out;
-    wire                  full;
-    wire                  empty;
+    wire full, empty;
+    sync_fifo #(DATA_WIDTH,DEPTH) dut(.*);
+    always #5 clk=~clk;
 
-    // Instantiate FIFO
-    sync_fifo #(
-        .DATA_WIDTH(DATA_WIDTH),
-        .DEPTH(DEPTH)
-    ) dut (
-        .clk      (clk),
-        .rst      (rst),
-        .wr_en    (wr_en),
-        .rd_en    (rd_en),
-        .data_in  (data_in),
-        .data_out (data_out),
-        .full     (full),
-        .empty    (empty)
-    );
-
-    // Clock generation
+    // Shift-register model keeps the oldest entry at index zero.
+    reg [DATA_WIDTH-1:0] model[0:DEPTH-1];
+    integer used=0, step=0, k;
+    task automatic cycle(input reset, push, pop);
+        integer i;
+        reg accept;
+        begin
+            @(negedge clk);
+            rst=reset; wr_en=push; rd_en=pop; data_in=step;
+            step=step+1;
+            accept=push && used<DEPTH;
+            if (reset) begin
+                used=0;
+                expected=0;
+            end else begin
+                if (pop && used>0) begin
+                    expected=model[0];
+                    used=used-1;
+                    for (i=0;i<used;i=i+1) model[i]=model[i+1];
+                end
+                if (accept) begin
+                    model[used]=data_in;
+                    used=used+1;
+                end
+            end
+            @(posedge clk); #1;
+            if (data_out!==expected || full!==(used==DEPTH) || empty!==(used==0))
+                $fatal(1,"step %0d occupancy %0d expected %h got %h full=%b empty=%b",
+                       step,used,expected,data_out,full,empty);
+        end
+    endtask
     initial begin
-        clk = 0;
-
-        forever #5 clk = ~clk;
-    end
-
-    // Waveform generation
-    initial begin
-        $dumpfile("fifo.vcd");
-        $dumpvars(0, tb_sync_fifo);
-    end
-
-    // Test sequence
-    initial begin
-
-        // Initial values
-        rst    = 1;
-        wr_en  = 0;
-        rd_en  = 0;
-        data_in = 0;
-
-        // Reset
-        #12;
-
-        rst = 0;
-
-        $display("--------------------------------------");
-        $display("       SYNCHRONOUS FIFO TEST");
-        $display("--------------------------------------");
-
-        // -----------------------------
-        // WRITE TEST
-        // -----------------------------
-
-        write_data(8'h11);
-        write_data(8'h22);
-        write_data(8'h33);
-        write_data(8'h44);
-
-        // -----------------------------
-        // READ TEST
-        // -----------------------------
-
-        read_data(8'h11);
-        read_data(8'h22);
-        read_data(8'h33);
-        read_data(8'h44);
-
-        // -----------------------------
-        // FILL FIFO
-        // -----------------------------
-
-        $display("\nFilling FIFO...");
-
-        write_data(8'hA1);
-        write_data(8'hA2);
-        write_data(8'hA3);
-        write_data(8'hA4);
-        write_data(8'hA5);
-        write_data(8'hA6);
-        write_data(8'hA7);
-        write_data(8'hA8);
-
-        #2;
-
-        if (full)
-            $display("PASS: FIFO FULL detected");
-        else
-            $display("FAIL: FIFO FULL not detected");
-
-        // -----------------------------
-        // EMPTY FIFO
-        // -----------------------------
-
-        read_data(8'hA1);
-        read_data(8'hA2);
-        read_data(8'hA3);
-        read_data(8'hA4);
-        read_data(8'hA5);
-        read_data(8'hA6);
-        read_data(8'hA7);
-        read_data(8'hA8);
-
-        #2;
-
-        if (empty)
-            $display("PASS: FIFO EMPTY detected");
-        else
-            $display("FAIL: FIFO EMPTY not detected");
-
-        // -----------------------------
-        // FINISH
-        // -----------------------------
-
-        $display("\n--------------------------------------");
-        $display("       FIFO TEST COMPLETED");
-        $display("--------------------------------------");
-
-        #20;
-
+        if ($test$plusargs("dump")) begin
+            $dumpfile("fifo.vcd");
+            $dumpvars(0,tb_sync_fifo);
+        end
+        cycle(1,1,1);
+        cycle(0,0,1);
+        cycle(0,1,1);
+        repeat(DEPTH) cycle(0,1,0);
+        cycle(0,1,1);
+        repeat(3*DEPTH) cycle(0,1,1);
+        cycle(1,0,0);
+        for(k=0;k<2000;k=k+1) cycle(0,$urandom_range(1,0),$urandom_range(1,0));
+        repeat(DEPTH+1) cycle(0,0,1);
+        $display("PASS depth=%0d cycles=%0d",DEPTH,step);
         $finish;
-
     end
-
-
-    // -----------------------------------
-    // WRITE TASK
-    // -----------------------------------
-
-    task write_data(input [DATA_WIDTH-1:0] data);
-
-        begin
-
-            @(posedge clk);
-
-            if (!full) begin
-
-                wr_en   = 1;
-                data_in = data;
-
-                @(posedge clk);
-
-                wr_en = 0;
-
-                $display("WRITE : %h", data);
-
-            end
-
-            else begin
-
-                $display("WRITE BLOCKED - FIFO FULL");
-            end
-
-        end
-
-    endtask
-
-
-    // -----------------------------------
-    // READ TASK
-    // -----------------------------------
-
-    task read_data(input [DATA_WIDTH-1:0] expected);
-
-        begin
-
-            @(posedge clk);
-
-            if (!empty) begin
-
-                rd_en = 1;
-
-                @(posedge clk);
-
-                rd_en = 0;
-
-                #1;
-
-                if (data_out == expected)
-
-                    $display("READ  : %h  --> PASS", data_out);
-
-                else
-
-                    $display(
-                        "READ  : %h  --> FAIL (Expected %h)",
-                        data_out,
-                        expected
-                    );
-
-            end
-
-            else begin
-
-                $display("READ BLOCKED - FIFO EMPTY");
-            end
-
-        end
-
-    endtask
-
 endmodule

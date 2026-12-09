@@ -1,2 +1,3 @@
-﻿fifo_sim
-fifo.vcd
+*.vvp
+*.vcd
+obj_dir/
