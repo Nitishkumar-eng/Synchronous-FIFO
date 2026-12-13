@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-image=${ORFS_IMAGE:-openroad/orfs:latest}
+image=${ORFS_IMAGE:-openroad/orfs@sha256:f9aecc32b6c4557b4744998ac249704057c9962327a0437b569736573cb001a3}
 mkdir -p build
 docker pull "$image"
 docker image inspect "$image" --format '{{index .RepoDigests 0}}' | tee build/image.txt
