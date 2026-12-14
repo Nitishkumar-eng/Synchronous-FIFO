@@ -1,8 +1,10 @@
 # Synchronous FIFO
 
+[![CI status](https://github.com/Nitishkumar-eng/Synchronous-FIFO/actions/workflows/physical.yml/badge.svg?branch=main)](https://github.com/Nitishkumar-eng/Synchronous-FIFO/actions/workflows/physical.yml) [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A single-clock Verilog queue with registered read data, synchronous active-high reset and explicit pointer wrap. The default stores eight 8-bit words. Set DATA_WIDTH ≥ 1 and DEPTH ≥ 2. Non-power-of-two depths are supported.
 
-[Interface](#interface) · [RTL to GDSII](#rtl-to-gdsii) · [Physical scripts](physical/) · [CI](https://github.com/Nitishkumar-eng/Synchronous-FIFO/actions) · [Releases](https://github.com/Nitishkumar-eng/Synchronous-FIFO/releases) · [MIT](LICENSE)
+[Interface](#interface) · [RTL to GDSII](#rtl-to-gdsii) · [Physical scripts](physical/) · [CI](https://github.com/Nitishkumar-eng/Synchronous-FIFO/actions) · [Releases](https://github.com/Nitishkumar-eng/Synchronous-FIFO/releases)
 
 | Verification | Details |
 |---|---|
