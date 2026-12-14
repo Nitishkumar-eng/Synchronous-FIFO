@@ -2,6 +2,14 @@
 
 A single-clock Verilog queue with registered read data, synchronous active-high reset and explicit pointer wrap. The default stores eight 8-bit words. Set DATA_WIDTH ≥ 1 and DEPTH ≥ 2. Non-power-of-two depths are supported.
 
+[Interface](#interface) · [RTL to GDSII](#rtl-to-gdsii) · [Physical scripts](physical/) · [CI](https://github.com/Nitishkumar-eng/Synchronous-FIFO/actions) · [Releases](https://github.com/Nitishkumar-eng/Synchronous-FIFO/releases) · [MIT](LICENSE)
+
+| Verification | Details |
+|---|---|
+| [Run locally](#reproduce-the-tests) | `make test` after setup |
+| Regression | 6,000 randomized cycles across depths 2, 5 and 8. |
+| Scope | The default 8 × 8 layout uses Nangate45 with a 5 ns target clock. |
+
 ## Interface
 
 On each rising edge, reset takes priority and clears occupancy, pointers and data_out. Otherwise a write captures data_in when wr_en and !full are high. An accepted read updates data_out after the edge. Without a read the output holds its value. Flags describe the current occupancy.
